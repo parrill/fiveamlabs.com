@@ -92,7 +92,7 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<meta name="build" content="48405822 2026-12-23 22:53 UTC"><meta name="robots" content="noindex, nofollow">
+<meta name="build" content="ef328924 2026-12-23 23:33 UTC"><meta name="robots" content="noindex, nofollow">
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -111,8 +111,30 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":["--","--rooms=wss://fiveamlabs-rooms.fiveamlabs.workers.dev"],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5541488,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":["--","--rooms=wss://fiveamlabs-rooms.fiveamlabs.workers.dev"],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5568792,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+/* shader_warm */
+const warmShaders = async () => {
+	const d = await (await fetch('shaders.json')).json();
+	const g = document.createElement('canvas').getContext('webgl2', d.attr);
+	d.ext.forEach((e) => g.getExtension(e));
+	const x = g.getExtension('KHR_parallel_shader_compile');
+	if (!x) { return; }
+	const ps = d.progs.map((o) => {
+		const p = g.createProgram();
+		o.s.forEach(([k, i]) => { const h = g.createShader(k); g.shaderSource(h, d.src[i]); g.compileShader(h); g.attachShader(p, h); });
+		o.b.forEach((b) => g.bindAttribLocation(p, b[0], b[1]));
+		if (o.v) { g.transformFeedbackVaryings(p, o.v[0], o.v[1]); }
+		g.linkProgram(p);
+		return p;
+	});
+	const end = performance.now() + 30000;
+	while (performance.now() < end && ps.some((p) => !g.getProgramParameter(p, x.COMPLETION_STATUS_KHR))) {
+		await new Promise((r) => { setTimeout(r, 50); });
+	}
+	const lose = g.getExtension('WEBGL_lose_context');
+	if (lose) { lose.loseContext(); }
+};
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
@@ -199,7 +221,8 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		fetch('index.wasm'); fetch('index.pck');   // download while the programs compile
+		warmShaders().catch(() => {}).then(() => engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -209,7 +232,7 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.removeAttribute('max');
 				}
 			},
-		}).then(() => {
+		})).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}

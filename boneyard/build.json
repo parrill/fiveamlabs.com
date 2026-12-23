@@ -2,10 +2,10 @@
  "slug": "boneyard",
  "title": "Boneyard",
  "folder": "dogfight",
- "commit": "48405822",
- "built": "2026-12-23 22:53 UTC",
+ "commit": "ef328924",
+ "built": "2026-12-23 23:33 UTC",
  "fingerprint": "",
  "size_mb": 45.4,
  "log_errors": 11,
- "seconds": 12
+ "seconds": 18
 }
